@@ -16,7 +16,7 @@ and `git log badges/` gives you a rough history of when things went down.
 
 ## Usage
 
-    python check.py [links.json] [--out badges] [--timeout 10]
+    python check.py [links.json] [--out badges] [--timeout 10] [--proxy]
 
 `links.json` is a list of entries:
 
@@ -36,6 +36,19 @@ Drop the badges straight into a README:
 ```markdown
 ![python.org](badges/python-org.svg)
 ```
+
+## Proxying through freeproxy.dev
+
+Some sites block datacenter and CI-runner IP ranges, so a perfectly healthy
+site shows up as down when you check it from a runner. `--proxy` routes
+every request through [freeproxy.dev](https://freeproxy.dev), a free,
+no-signup forwarding proxy — requests go to
+`https://freeproxy.dev/p?url=<target>` and the upstream status code comes
+back with the response. The proxy follows up to five redirects and times out
+after 20s server-side, so keep `--timeout` at or below that when using it.
+
+freeproxy.dev [logs proxied traffic](https://freeproxy.dev/logging), so
+don't use `--proxy` against endpoints that need auth or cookies.
 
 ## Canary
 

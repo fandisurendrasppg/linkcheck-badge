@@ -14,11 +14,16 @@ import html
 import json
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
 DEFAULT_TIMEOUT = 10.0
 USER_AGENT = "linkcheck-badge/1.0"
+
+# freeproxy.dev, a free no-signup forwarding proxy: GET /p?url=<urlencoded>
+# fetches the target server-side and passes the upstream status back.
+FREEPROXY = "https://freeproxy.dev/p"
 
 GREEN = "#4c1"
 RED = "#e05d44"
@@ -46,14 +51,20 @@ BADGE_TEMPLATE = """<svg xmlns="http://www.w3.org/2000/svg" width="{total}" heig
 """
 
 
-def fetch_status(url, timeout=DEFAULT_TIMEOUT):
-    """GET url and return the response status code.
+def proxy_url(target, base=FREEPROXY):
+    """Return the freeproxy.dev /p URL that fetches target server-side."""
+    return f"{base}?url={urllib.parse.quote(target, safe='')}"
+
+
+def fetch_status(url, timeout=DEFAULT_TIMEOUT, proxy=False):
+    """GET url (directly, or through freeproxy.dev) and return the status code.
 
     Returns None when the request fails outright (DNS failure, timeout,
     refused connection, ...). HTTP error statuses like 404 are still real
     responses, so they return their code.
     """
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    request_url = proxy_url(url) if proxy else url
+    req = urllib.request.Request(request_url, headers={"User-Agent": USER_AGENT})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return resp.status
@@ -82,7 +93,7 @@ def badge(label, up):
     )
 
 
-def check_links(links, out_dir, timeout=DEFAULT_TIMEOUT):
+def check_links(links, out_dir, timeout=DEFAULT_TIMEOUT, proxy=False):
     """Check every link, write badges/<name>.svg, return the number down."""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -91,7 +102,7 @@ def check_links(links, out_dir, timeout=DEFAULT_TIMEOUT):
     for link in links:
         name = link["name"]
         expected = link.get("expected_status", 200)
-        status = fetch_status(link["url"], timeout=timeout)
+        status = fetch_status(link["url"], timeout=timeout, proxy=proxy)
         up = status == expected
         if not up:
             down += 1
@@ -113,10 +124,15 @@ def main(argv=None):
     parser.add_argument(
         "--timeout", type=float, default=DEFAULT_TIMEOUT, help="per-request timeout in seconds"
     )
+    parser.add_argument(
+        "--proxy",
+        action="store_true",
+        help="route requests through freeproxy.dev (for sites that block CI runners)",
+    )
     args = parser.parse_args(argv)
 
     links = json.loads(Path(args.links).read_text(encoding="utf-8"))
-    down = check_links(links, args.out, timeout=args.timeout)
+    down = check_links(links, args.out, timeout=args.timeout, proxy=args.proxy)
     if down:
         print(f"{down} link(s) down", file=sys.stderr)
         return 1
