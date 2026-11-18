@@ -50,6 +50,12 @@ after 20s server-side, so keep `--timeout` at or below that when using it.
 freeproxy.dev [logs proxied traffic](https://freeproxy.dev/logging), so
 don't use `--proxy` against endpoints that need auth or cookies.
 
+## Tests
+
+Stdlib `unittest`, HTTP fully mocked, nothing hits the network:
+
+    python -m unittest discover -s tests
+
 ## Canary
 
 The example `links.json` includes <https://httpresponder.com/anything>, a
