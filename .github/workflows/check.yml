@@ -1,0 +1,40 @@
+name: check-links
+
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Run tests
+        run: python -m unittest discover -s tests
+
+      - name: Check links
+        run: python check.py
+        # some hosts block the runner's IP range; add --proxy if a site
+        # that is definitely up keeps showing red
+
+      - name: Commit badges
+        if: always()
+        run: |
+          git config user.name "Indah Sitompul"
+          git config user.email "330958534+fandisurendrasppg@users.noreply.github.com"
+          git add badges/
+          if git diff --cached --quiet; then
+            echo "no badge changes today"
+          else
+            git commit -m "badges: refresh $(date -u +%F)"
+            git push
+          fi

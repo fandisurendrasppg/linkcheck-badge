@@ -56,6 +56,17 @@ Stdlib `unittest`, HTTP fully mocked, nothing hits the network:
 
     python -m unittest discover -s tests
 
+## GitHub Action
+
+`.github/workflows/check.yml` runs the checker once a day, commits any
+changed badges back to the repo and pushes, so the badges in the README are
+never more than a day old. The badge commit step runs even when a link is
+down — that's the point — and a red run shows up in the Actions tab as the
+alert. It also runs the test suite first so a broken checker doesn't get
+committed as "down" badges.
+
+`workflow_dispatch` is enabled if you want to trigger a run by hand.
+
 ## Canary
 
 The example `links.json` includes <https://httpresponder.com/anything>, a
